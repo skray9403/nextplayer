@@ -86,7 +86,7 @@ object RefreshRateMatcher {
         }
 
         val sameResModes = ArrayList<ModeOption>()
-        var modeTop = activeMode
+        var modeTop: ModeOption = activeMode
 
         for (mode in supportedModes) {
             if (!mode.refreshRate.isFinite() || mode.refreshRate <= 0f) continue
