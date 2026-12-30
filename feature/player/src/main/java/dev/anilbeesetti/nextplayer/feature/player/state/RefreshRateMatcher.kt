@@ -115,9 +115,10 @@ object RefreshRateMatcher {
                     refreshRate = mode.refreshRate,
                     videoFps = videoFps,
                 )
-                if (bestMatch == null ||
-                    mode.refreshRate < bestMatch.refreshRate - 0.05f ||
-                    (abs(mode.refreshRate - bestMatch.refreshRate) <= 0.05f && err < bestErr)
+                val currentBest = bestMatch
+                if (currentBest == null ||
+                    mode.refreshRate < currentBest.refreshRate - 0.05f ||
+                    (abs(mode.refreshRate - currentBest.refreshRate) <= 0.05f && err < bestErr)
                 ) {
                     bestMatch = mode
                     bestErr = err
