@@ -9,10 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalView
 
 @Composable
-internal fun PlayerRefreshRateEffect(
-    videoFrameRate: Float?,
-    isInPictureInPictureMode: Boolean,
-) {
+internal fun PlayerRefreshRateEffect(videoFrameRate: Float?, isInPictureInPictureMode: Boolean) {
     val activity = LocalActivity.current ?: return
     val playbackDisplay = rememberPlaybackDisplay()
     val display = LocalView.current.display
