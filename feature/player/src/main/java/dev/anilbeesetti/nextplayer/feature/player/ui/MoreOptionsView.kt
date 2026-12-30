@@ -71,6 +71,8 @@ fun BoxScope.MoreOptionsView(
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
     dolbyVisionConversion: Boolean? = null,
     onDolbyVisionConversionChange: (Boolean) -> Unit = {},
+    dialogueBoostEnabled: Boolean? = null,
+    onDialogueBoostChange: (Boolean) -> Unit = {},
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val infoFocusRequester = remember { FocusRequester() }
@@ -138,6 +140,8 @@ fun BoxScope.MoreOptionsView(
                         onHdrEnabledChange = onHdrEnabledChange,
                         dolbyVisionConversion = dolbyVisionConversion,
                         onDolbyVisionConversionChange = onDolbyVisionConversionChange,
+                        dialogueBoostEnabled = dialogueBoostEnabled,
+                        onDialogueBoostChange = onDialogueBoostChange,
                     )
                 }
             }
@@ -158,6 +162,8 @@ private fun MoreOptionsButtons(
     onHdrEnabledChange: ((Boolean) -> Unit)?,
     dolbyVisionConversion: Boolean?,
     onDolbyVisionConversionChange: (Boolean) -> Unit,
+    dialogueBoostEnabled: Boolean?,
+    onDialogueBoostChange: (Boolean) -> Unit,
 ) {
     val trackOptions = PlayerTopAction.entries.drop(inlineActionCount)
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -229,6 +235,19 @@ private fun MoreOptionsButtons(
                         checked = dolbyVisionConversion,
                         enabled = !hdrSwitchInProgress,
                         onCheckedChange = onDolbyVisionConversionChange,
+                    )
+                }
+            }
+            if (dialogueBoostEnabled != null) {
+                item(
+                    key = R.string.dialogue_boost,
+                    span = { GridItemSpan(maxLineSpan) },
+                ) {
+                    MoreOptionSwitch(
+                        label = stringResource(R.string.dialogue_boost),
+                        checked = dialogueBoostEnabled,
+                        enabled = true,
+                        onCheckedChange = onDialogueBoostChange,
                     )
                 }
             }

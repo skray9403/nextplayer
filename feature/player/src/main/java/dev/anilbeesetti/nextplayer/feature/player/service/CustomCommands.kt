@@ -91,6 +91,7 @@ enum class CustomCommands(val customAction: String) {
         internal const val CAN_TOGGLE_HDR_KEY = "can_toggle_hdr"
         internal const val OUTPUT_DYNAMIC_RANGE_KEY = "output_dynamic_range"
         internal const val VIDEO_DYNAMIC_RANGE_KEY = "video_dynamic_range"
+        internal const val VIDEO_FRAME_RATE_KEY = "video_frame_rate"
         const val VIDEO_DECODER_MODE_KEY = "video_decoder_mode"
         const val AUDIO_DECODER_MODE_KEY = "audio_decoder_mode"
         const val DECODER_RECOVERY_STATUS_KEY = "decoder_recovery_status"
@@ -418,6 +419,10 @@ internal fun Bundle.decoderServiceState(): DecoderServiceState {
         hdrSwitchInProgress = getBoolean(CustomCommands.HDR_SWITCH_IN_PROGRESS_KEY),
         videoDynamicRange = getString(CustomCommands.VIDEO_DYNAMIC_RANGE_KEY)
             ?.let { value -> VideoDynamicRange.entries.find { it.name == value } },
+        videoFrameRate = getFloat(
+            CustomCommands.VIDEO_FRAME_RATE_KEY,
+            -1f,
+        ).takeIf { it > 0f },
         audioMode = audioMode,
         recoveryState = DecoderRecoveryState(
             status = status,

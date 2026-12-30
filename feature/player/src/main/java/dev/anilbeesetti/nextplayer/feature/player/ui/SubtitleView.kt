@@ -38,6 +38,7 @@ import dev.anilbeesetti.nextplayer.core.model.Font
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
 import dev.anilbeesetti.nextplayer.feature.player.extensions.toTypeface
 import dev.anilbeesetti.nextplayer.feature.player.state.CuesState
+import dev.anilbeesetti.nextplayer.feature.player.state.HdrHeadroomController
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitlePositionState
 import java.nio.ByteBuffer
 
@@ -237,10 +238,15 @@ private fun createCaptionStyle(
             ),
         )
     }
-    if (!highlighted) return style
+    val foregroundColor = if (configuration.isHdrActive) {
+        HdrHeadroomController.dimHdrSubtitleColor(style.foregroundColor)
+    } else {
+        style.foregroundColor
+    }
+    if (!highlighted && foregroundColor == style.foregroundColor) return style
     return CaptionStyleCompat(
-        style.foregroundColor,
-        android.graphics.Color.TRANSPARENT,
+        foregroundColor,
+        if (highlighted) android.graphics.Color.TRANSPARENT else style.backgroundColor,
         style.windowColor,
         style.edgeType,
         style.edgeColor,
@@ -258,4 +264,5 @@ data class SubtitleConfiguration(
     val applyEmbeddedStyles: Boolean,
     val useMaterialYouControls: Boolean,
     val controlsVisible: Boolean,
+    val isHdrActive: Boolean = false,
 )

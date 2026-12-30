@@ -626,6 +626,7 @@
     <string name="hlg" translatable="false">HLG</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">HDR playback</string>
+    <string name="dialogue_boost">Dialogue boost</string>
     <string name="play_on">Play on</string>
     <string name="play_on_phone">Play on phone</string>
     <string name="cast_to_device">Cast to device</string>

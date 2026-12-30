@@ -81,6 +81,8 @@ class PlayerViewModel(
                 action.enabled,
             )
 
+            is PlayerAction.SetDialogueBoost -> setDialogueBoost(action.enabled)
+
             is PlayerAction.TryDecoderFallback -> output.tryDecoderFallback()
 
             is PlayerAction.UpdateDecoderServiceState -> stateInternal.update {
@@ -119,6 +121,14 @@ class PlayerViewModel(
                 uri = uri,
                 zoom = zoom,
             )
+        }
+    }
+
+    private fun setDialogueBoost(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(enableDialogueBoost = enabled)
+            }
         }
     }
 
@@ -227,6 +237,7 @@ sealed interface PlayerAction {
     data class SetAudioDecoderMode(val mode: DecoderMode) : PlayerAction
     data class SetHdrEnabled(val enabled: Boolean) : PlayerAction
     data class SetDolbyVisionConversion(val enabled: Boolean) : PlayerAction
+    data class SetDialogueBoost(val enabled: Boolean) : PlayerAction
     data object TryDecoderFallback : PlayerAction
     data class UpdateDecoderServiceState(val state: DecoderServiceState) : PlayerAction
     data class UpdatePlayWhenReady(val playWhenReady: Boolean) : PlayerAction

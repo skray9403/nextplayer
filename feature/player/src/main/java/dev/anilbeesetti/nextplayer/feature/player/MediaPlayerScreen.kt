@@ -28,9 +28,11 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.model.VideoDynamicRange
 import dev.anilbeesetti.nextplayer.feature.player.model.playbackDynamicRangeLabel
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerOrientationEffect
+import dev.anilbeesetti.nextplayer.feature.player.state.PlayerRefreshRateEffect
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberBrightnessState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberCuesState
@@ -102,6 +104,10 @@ internal fun MediaPlayerContent(
     val videoDynamicRange = state.decoderServiceState.videoDynamicRange
         .takeIf { api?.videoVisible != false }
     val supportsCurrentHdr = videoDynamicRange?.isSupportedHdr(displayHdrTypes) == true
+    val effectiveDynamicRange = state.decoderServiceState.outputDynamicRange ?: videoDynamicRange
+    val isHdrActive = videoDynamicRange != null &&
+        videoDynamicRange != VideoDynamicRange.SDR &&
+        effectiveDynamicRange?.isSupportedHdr(displayHdrTypes) == true
     val canToggleHdr = supportsCurrentHdr && state.decoderServiceState.canToggleHdr
     val dynamicRangeLabelRes = videoDynamicRange?.playbackDynamicRangeLabel(
         outputRange = state.decoderServiceState.outputDynamicRange,
@@ -158,6 +164,10 @@ internal fun MediaPlayerContent(
             screenOrientation = playerPreferences.playerScreenOrientation,
             orientationOverride = api?.orientation,
         )
+        PlayerRefreshRateEffect(
+            videoFrameRate = state.decoderServiceState.videoFrameRate,
+            isInPictureInPictureMode = pictureInPictureState?.isInPictureInPictureMode == true,
+        )
     }
     val errorState = rememberErrorState(player = player)
     val cuesState = rememberCuesState(player = player)
@@ -187,13 +197,25 @@ internal fun MediaPlayerContent(
         if (tapGestureState.isLongPressGestureInAction) controlsVisibilityState.hideControls()
     }
     if (brightnessState != null) {
+        LaunchedEffect(
+            brightnessState,
+            isHdrActive,
+        ) {
+            brightnessState.setHdrActive(active = isHdrActive)
+        }
         LifecycleEventEffect(Lifecycle.Event.ON_START) {
-            if (playerPreferences.rememberPlayerBrightness) {
+            if (playerPreferences.rememberPlayerBrightness && !isHdrActive) {
                 brightnessState.setBrightness(playerPreferences.playerBrightness)
             }
         }
-        LaunchedEffect(brightnessState.currentBrightness) {
-            if (playerPreferences.rememberPlayerBrightness) {
+        LaunchedEffect(
+            brightnessState.currentBrightness,
+            isHdrActive,
+        ) {
+            if (playerPreferences.rememberPlayerBrightness &&
+                !isHdrActive &&
+                !brightnessState.isHdrActive
+            ) {
                 onAction(PlayerAction.UpdatePlayerBrightness(brightnessState.currentBrightness))
             }
         }
@@ -219,6 +241,7 @@ internal fun MediaPlayerContent(
                     useMaterialYouControls = playerPreferences.useMaterialYouControls,
                     controlsVisible = controlsVisibilityState.controlsVisible &&
                         !controlsVisibilityState.controlsLocked,
+                    isHdrActive = isHdrActive,
                 ),
             )
             if (volumeAndBrightnessGestureState != null) {

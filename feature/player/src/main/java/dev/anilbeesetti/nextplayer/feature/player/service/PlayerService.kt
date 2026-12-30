@@ -107,6 +107,7 @@ import dev.anilbeesetti.nextplayer.feature.player.model.DecoderTrackType
 import dev.anilbeesetti.nextplayer.feature.player.model.VideoDynamicRange
 import dev.anilbeesetti.nextplayer.feature.player.model.playerMode
 import dev.anilbeesetti.nextplayer.feature.player.model.videoDynamicRange
+import dev.anilbeesetti.nextplayer.feature.player.state.HdrHeadroomController
 import dev.anilbeesetti.nextplayer.feature.player.utils.hasApiPosition
 import dev.anilbeesetti.nextplayer.feature.player.utils.isExplicitPlaylistItem
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager
@@ -706,28 +707,46 @@ class PlayerService : MediaSessionService() {
 
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
             super.onAudioSessionIdChanged(audioSessionId)
-            if (!playerPreferences.enableVolumeBoost) return
-            if (audioSessionId == C.AUDIO_SESSION_ID_UNSET) return
-            try {
-                loudnessEnhancer?.release()
-                loudnessEnhancer = LoudnessEnhancer(audioSessionId)
-                if (currentVolumeGain > 0) {
-                    setEnhancerTargetGain(gain = currentVolumeGain)
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-                loudnessEnhancer = null
-            }
+            syncLoudnessEnhancer(audioSessionId = audioSessionId)
+        }
+    }
+
+    private fun syncLoudnessEnhancer(audioSessionId: Int) {
+        val needsEnhancer = playerPreferences.enableVolumeBoost ||
+            playerPreferences.enableDialogueBoost
+        if (!needsEnhancer || audioSessionId == C.AUDIO_SESSION_ID_UNSET) {
+            runCatching { loudnessEnhancer?.release() }
+            loudnessEnhancer = null
+            return
+        }
+        try {
+            loudnessEnhancer?.release()
+            loudnessEnhancer = LoudnessEnhancer(audioSessionId)
+            applyEffectiveEnhancerGain()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            loudnessEnhancer = null
         }
     }
 
     private fun setEnhancerTargetGain(gain: Int) {
-        val enhancer = loudnessEnhancer ?: return
+        currentVolumeGain = gain.coerceIn(
+            minimumValue = 0,
+            maximumValue = HdrHeadroomController.MAX_ENHANCER_GAIN_MB,
+        )
+        applyEffectiveEnhancerGain()
+    }
 
+    private fun applyEffectiveEnhancerGain() {
+        val enhancer = loudnessEnhancer ?: return
+        val effectiveGain = HdrHeadroomController.computeEffectiveEnhancerGainMb(
+            userVolumeGainMb = currentVolumeGain,
+            dialogueBoostEnabled = playerPreferences.enableDialogueBoost,
+        )
         try {
-            enhancer.setTargetGain(gain)
-            enhancer.enabled = gain > 0
-            currentVolumeGain = enhancer.targetGain.toInt()
+            if (!enhancer.hasControl()) return
+            enhancer.setTargetGain(effectiveGain)
+            enhancer.enabled = effectiveGain > 0
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -1567,6 +1586,7 @@ class PlayerService : MediaSessionService() {
                 playerPreferences.requireAudioFocus,
             )
             .setHandleAudioBecomingNoisy(playerPreferences.pauseOnHeadsetDisconnect)
+            .setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF)
             .build()
             .also {
                 resetSessionAdjustments(it)
@@ -1613,6 +1633,29 @@ class PlayerService : MediaSessionService() {
                 .map { it.enableFastSeeking }
                 .distinctUntilChanged()
                 .collect { player.setSeekParameters(seekParameters(it)) }
+        }
+        serviceScope.launch {
+            preferencesRepository.playerPreferences
+                .map {
+                    Pair(
+                        it.enableVolumeBoost,
+                        it.enableDialogueBoost,
+                    )
+                }
+                .distinctUntilChanged()
+                .collect { (volumeBoostEnabled, dialogueBoostEnabled) ->
+                    if (!volumeBoostEnabled) {
+                        currentVolumeGain = 0
+                    }
+                    val needsEnhancer = volumeBoostEnabled || dialogueBoostEnabled
+                    if (!needsEnhancer) {
+                        syncLoudnessEnhancer(audioSessionId = C.AUDIO_SESSION_ID_UNSET)
+                    } else if (loudnessEnhancer == null) {
+                        syncLoudnessEnhancer(audioSessionId = player.audioSessionId)
+                    } else {
+                        applyEffectiveEnhancerGain()
+                    }
+                }
         }
         decoderManager.attach(player = player)
         player.addAnalyticsListener(decoderAnalyticsListener)
@@ -2073,6 +2116,15 @@ class PlayerService : MediaSessionService() {
                 CustomCommands.VIDEO_DYNAMIC_RANGE_KEY,
                 (pending?.sourceRange ?: videoDynamicRange)?.name,
             )
+            val frameRate = videoFormat?.frameRate?.takeIf { it > 0f }
+            if (frameRate != null) {
+                putFloat(
+                    CustomCommands.VIDEO_FRAME_RATE_KEY,
+                    frameRate,
+                )
+            } else {
+                remove(CustomCommands.VIDEO_FRAME_RATE_KEY)
+            }
             putString(
                 CustomCommands.VIDEO_DECODER_MODE_KEY,
                 decoderManager.activeVideoMode?.playerMode()?.let {

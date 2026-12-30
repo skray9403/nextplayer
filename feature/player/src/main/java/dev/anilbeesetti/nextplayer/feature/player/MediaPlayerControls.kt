@@ -295,6 +295,10 @@ internal fun MediaPlayerControls(
                 onDolbyVisionConversionChange = {
                     onAction(PlayerAction.SetDolbyVisionConversion(it))
                 },
+                dialogueBoostEnabled = state.playerPreferences.enableDialogueBoost,
+                onDialogueBoostChange = {
+                    onAction(PlayerAction.SetDialogueBoost(it))
+                },
                 videoContentScale = videoZoomAndContentScaleState.videoContentScale,
                 renamedVideoTitles = state.renamedVideoTitles,
                 inlineActionCount = inlineActionCount,

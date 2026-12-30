@@ -42,6 +42,8 @@ internal fun BoxScope.OverlayShowView(
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
     dolbyVisionConversion: Boolean? = null,
     onDolbyVisionConversionChange: (Boolean) -> Unit = {},
+    dialogueBoostEnabled: Boolean? = null,
+    onDialogueBoostChange: (Boolean) -> Unit = {},
     outputContent: @Composable () -> Unit = {},
 ) {
     Box(
@@ -123,6 +125,8 @@ internal fun BoxScope.OverlayShowView(
         onHdrEnabledChange = onHdrEnabledChange,
         dolbyVisionConversion = dolbyVisionConversion,
         onDolbyVisionConversionChange = onDolbyVisionConversionChange,
+        dialogueBoostEnabled = dialogueBoostEnabled,
+        onDialogueBoostChange = onDialogueBoostChange,
     )
 
     ChaptersView(
